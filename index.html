@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' 'self'; script-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>CueSlice · Offline subtitle cutter</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><svg width="37" height="36" viewBox="0 0 37 36" aria-hidden="true">
+      <path d="M4 3H22L10 33H4Q0 33 0 29V7Q0 3 4 3" fill="#ff643b"/>
+      <path d="M27 3H33Q37 3 37 7V29Q37 33 33 33H15Z" fill="#ff643b"/>
+      <path d="M6 14h7M24 22h7" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+    </svg>CueSlice</div>
+    <div class="tools"><span class="privacy"><i data-icon="lock"></i> Files stay on your device</span>
+    <button id="guide" class="plain"><i data-icon="book"></i>Quick guide</button></div>
+  </div></header>
+  <main class="wrap">
+    <div class="filebar">
+      <div class="fileinfo">
+        <div class="filename"><h1 id="name"></h1><span id="badge">Demo</span></div>
+        <div id="stats"></div>
+      </div>
+      <div class="actions">
+        <input type="file" id="file" accept=".srt,.vtt,.webvtt,.json" hidden>
+        <button id="open"><i data-icon="folder"></i>Open file</button>
+        <button id="export" class="primary"><i data-icon="download"></i>Export</button>
+      </div>
+    </div>
+    <div id="warning" role="status" hidden></div>
+    <section class="timeline" aria-label="Source timeline">
+      <div class="track-head">
+        <h2><i data-icon="timeline"></i>Source timeline</h2>
+        <div class="sync">
+          <label for="shift">Caption shift</label>
+          <div class="stepper">
+            <button class="icon" id="minus" aria-label="Advance captions by 100 milliseconds"><i data-icon="minus"></i></button>
+            <input id="shift" inputmode="numeric" value="0" maxlength="9" aria-label="Caption shift in milliseconds">
+            <span>ms</span>
+            <button class="icon" id="plus" aria-label="Delay captions by 100 milliseconds"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div id="ruler" aria-hidden="true"></div>
+      <div id="track">
+        <canvas id="bars" aria-hidden="true"></canvas>
+        <div id="regions"></div>
+      </div>
+      <div class="tip"><span><i data-icon="pointer"></i>Drag the edges of a cut to trim it</span><span id="span"></span></div>
+    </section>
+    <div class="workspace">
+      <section class="panel cuts-panel">
+        <div class="panel-head"><h2>Cut list <span class="count" id="cut-count"></span></h2>
+          <button id="add" class="small"><i data-icon="plus"></i>Add cut</button>
+        </div>
+        <div class="cut-grid labels"><span>Cut</span><span>In</span><span>Out</span><span>Length</span></div>
+        <div id="cuts"></div>
+        <div class="summary"><span><i data-icon="clock"></i>Joined duration</span><strong id="total"></strong></div>
+        <div class="cut-tools">
+          <button class="plain" id="reset"><i data-icon="reset"></i>Full length</button>
+          <button class="plain" id="save"><i data-icon="save"></i>Save project</button>
+        </div>
+      </section>
+      <section class="panel preview-panel">
+        <div class="panel-head"><h2>Preview</h2>
+          <div class="switch" role="group" aria-label="Preview mode">
+            <button id="joined" aria-pressed="true">Joined</button>
+            <button id="single" aria-pressed="false">This cut</button>
+          </div>
+        </div>
+        <div id="preview-info"></div>
+        <div id="preview" tabindex="0" aria-label="Caption preview"></div>
+        <div id="review"><i data-icon="scissors"></i><span>Shortened at a cut. Click any caption to edit its text.</span></div>
+      </section>
+    </div>
+    <footer><span>CueSlice <b> / </b> 1.0.0</span><span>Drop an SRT, VTT or project file anywhere to open it.</span></footer>
+  </main>
+  <div id="drop" hidden>Drop your subtitle or project file here</div>
+  <div id="notice" role="alert" hidden></div>
+  <dialog id="help">
+    <button class="close icon" aria-label="Close"><i data-icon="close"></i></button>
+    <h2>Quick guide</h2>
+    <p>CueSlice matches subtitles to cuts you made in a video editor. It only edits text and timestamps. Everything runs on this device.</p>
+    <ol>
+      <li><b>Open a file.</b> Choose a UTF-8 SRT or WebVTT file. The timeline runs to the last subtitle. You can type a later out point to include silence.</li>
+      <li><b>Mark your cuts.</b> Enter source times in seconds or as MM:SS.mmm or HH:MM:SS.mmm. The out point is excluded. Use the arrows to change playback order.</li>
+      <li><b>Check the timing.</b> A positive shift delays all source captions. A negative shift advances them. The cut points stay fixed. The bars show actual caption intervals.</li>
+      <li><b>Review the words.</b> The scissors mark shortened captions. Click a line to correct the words in just that cut.</li>
+      <li><b>Export.</b> Join the cuts, save just the selected one, or get separate files in a ZIP. Save a project to keep all your edits for later.</li>
+    </ol>
+    <p>Opening a different file replaces your current work. Nothing is saved automatically.</p>
+    <button id="demo">Load demo file</button>
+  </dialog>
+  <dialog id="export-dialog">
+    <button class="close icon" aria-label="Close"><i data-icon="close"></i></button>
+    <h2>Export subtitles</h2>
+    <fieldset><legend>Output</legend>
+      <label><input type="radio" name="mode" value="joined" checked>Joined sequence</label>
+      <label><input type="radio" name="mode" value="single">Selected cut only</label>
+      <label><input type="radio" name="mode" value="zip">Separate files in a ZIP</label>
+    </fieldset>
+    <fieldset class="formats"><legend>Format</legend>
+      <label><input type="radio" name="format" value="srt" checked>SRT</label>
+      <label><input type="radio" name="format" value="vtt">WebVTT</label>
+    </fieldset>
+    <p id="export-info"></p>
+    <button class="primary wide" id="download"><i data-icon="download"></i>Download</button>
+  </dialog>
+  <dialog id="edit-dialog">
+    <button class="close icon" aria-label="Close"><i data-icon="close"></i></button>
+    <h2>Edit caption</h2><p id="edit-info"></p>
+    <textarea id="words" rows="4" aria-label="Caption text"></textarea>
+    <div class="dialog-tools"><button id="restore">Original text</button><button id="apply" class="primary">Apply edit</button></div>
+  </dialog>
+  <dialog id="confirm-dialog">
+    <h2 id="confirm-title">Replace your work?</h2>
+    <p id="confirm-info"></p>
+    <div class="dialog-tools"><button id="cancel">Cancel</button><button id="proceed" class="primary">Continue</button></div>
+  </dialog>
+  <script src="src/cueslice.js"></script>
+  <script src="src/archive.js"></script>
+  <script src="src/demo.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

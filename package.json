@@ -1,0 +1,15 @@
+{
+  "name": "cueslice",
+  "version": "1.0.0",
+  "description": "Retiming SRT and WebVTT subtitles for highlight clips and reordered edits, offline.",
+  "license": "MIT",
+  "private": true,
+  "main": "src/cueslice.js",
+  "bin": { "cueslice": "bin/cueslice.cjs" },
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.cjs"
+  },
+  "engines": { "node": ">=20" },
+  "keywords": ["captions", "subtitles", "srt", "webvtt", "video-editing"]
+}
